@@ -1,0 +1,22 @@
+{
+  "name": "catholic-connections",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Catholic Connections — a daily word-grouping puzzle for Catholic readers",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "validate": "tsx scripts/validate-puzzles.ts",
+    "test": "npm run validate && tsx scripts/test-game.ts",
+    "test:browser": "node scripts/browser-test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
