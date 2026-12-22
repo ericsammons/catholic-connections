@@ -153,14 +153,18 @@ function onSubmit(): void {
   }
 }
 
+function shareUrl(): string {
+  return window.location.origin || "https://connections.ericsammons.com";
+}
+
 function shareResults(): void {
-  const text = shareText(progress.puzzleId, progress.guesses, location.href);
+  const text = shareText(progress.puzzleId, progress.guesses, shareUrl());
   const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
 async function copyResults(): Promise<void> {
-  const text = shareText(progress.puzzleId, progress.guesses, location.href);
+  const text = shareText(progress.puzzleId, progress.guesses, shareUrl());
   try {
     await navigator.clipboard.writeText(text);
   } catch {
