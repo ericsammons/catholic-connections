@@ -85,7 +85,7 @@ async function runViewport(name, viewport) {
     );
     assert(clipped.length === 0, `${name}: clipped tiles ${clipped.join(", ")}`);
 
-    for (const id of [1, 16, 24, 28]) {
+    for (const id of [1, 2, 6]) {
       await page.goto(`${BASE}/#/puzzle/${id}`, { waitUntil: "networkidle" });
       await closeHowTo(page);
       const bad = await page.evaluate(() =>
@@ -220,7 +220,7 @@ await runViewport("mobile_360", { width: 360, height: 740 });
 await runViewport("desktop_1280", { width: 1280, height: 800 });
 
 await withPage({ width: 360, height: 740 }, async (page) => {
-  for (let id = 1; id <= 30; id += 1) {
+  for (let id = 1; id <= 6; id += 1) {
     await page.goto(`${BASE}/#/puzzle/${id}`, { waitUntil: "networkidle" });
     await closeHowTo(page);
     const bad = await page.evaluate(() =>
@@ -232,6 +232,30 @@ await withPage({ width: 360, height: 740 }, async (page) => {
     const overflow = await overflowReport(page);
     assert(overflow.scrollWidth <= overflow.clientWidth + 1, `360px puzzle ${id} overflow`);
   }
+});
+
+await withPage({ width: 375, height: 812 }, async (page) => {
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await closeHowTo(page);
+  const meta = await page.locator(".meta").textContent();
+  assert(meta?.includes("Puzzle #6"), `Today should be Puzzle #6, got ${meta}`);
+  assert(meta?.includes("Tuesday, December 22, 2026"), `Today should show Tuesday, December 22, 2026, got ${meta}`);
+
+  await page.locator("[data-open='archive']").click();
+  const ids = await page.locator("[data-open-puzzle]").evaluateAll((buttons) =>
+    buttons.map((button) => Number(button.getAttribute("data-open-puzzle"))),
+  );
+  assert(ids.join(",") === "6,5,4,3,2,1", `Archive should list only puzzles #6–#1 newest first, got ${ids.join(",")}`);
+  assert(ids.every((id) => id <= 6), "Archive must not show any future puzzle");
+  assert(await page.locator(".archive-item.today").count() === 1, "Today should be marked in the archive");
+  const todayLabel = await page.locator(".archive-item.today").innerText();
+  assert(todayLabel.includes("Puzzle #6") && todayLabel.includes("Today"), "Archive should mark Puzzle #6 as Today");
+  await page.screenshot({ path: `${ARTIFACTS}/mobile_archive_unlocked.png` });
+
+  await page.goto(`${BASE}/#/puzzle/7`, { waitUntil: "networkidle" });
+  await closeHowTo(page);
+  const blocked = await page.locator(".meta").textContent();
+  assert(blocked?.includes("Puzzle #6"), `Future puzzle #7 should stay hidden, got ${blocked}`);
 });
 
 await runGameplay();

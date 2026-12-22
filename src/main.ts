@@ -2,11 +2,13 @@ import "./style.css";
 import { getPuzzleById, PUZZLES } from "./data/puzzles";
 import {
   addDaysISO,
+  archiveEntries,
   dailyPuzzleId,
   easternDateISO,
   firstAirDate,
   formatEasternLong,
   formatEasternShort,
+  isPuzzleUnlocked,
 } from "./daily";
 import {
   createProgress,
@@ -55,7 +57,8 @@ function puzzleIdFromHash(): number | null {
   const match = location.hash.match(/^#\/puzzle\/(\d+)$/);
   if (!match) return null;
   const id = Number(match[1]);
-  return getPuzzleById(id) ? id : null;
+  if (!getPuzzleById(id) || !isPuzzleUnlocked(id, todayISO)) return null;
+  return id;
 }
 
 function loadOrCreate(puzzleId: number): PuzzleProgress {
@@ -75,6 +78,7 @@ function persist(): void {
 }
 
 function setPuzzle(puzzleId: number): void {
+  if (!isPuzzleUnlocked(puzzleId, todayISO)) return;
   currentPuzzleId = puzzleId;
   progress = loadOrCreate(puzzleId);
   location.hash = `#/puzzle/${puzzleId}`;
@@ -237,7 +241,7 @@ function renderModal(): string {
             <div class="tier-blue">Blue — Challenging</div>
             <div class="tier-purple">Purple — Tricky</div>
           </div>
-          <p>A new daily puzzle appears at midnight Eastern Time. The Archive lets you play any puzzle at once.</p>
+          <p>A new daily puzzle appears at midnight Eastern Time. The Archive lists puzzles that have already unlocked, newest first.</p>
         </div>
       </div>
     `;
@@ -264,22 +268,22 @@ function renderModal(): string {
 
   if (modal === "archive") {
     const saved = loadAllProgress(PUZZLES.map((entry) => entry.id));
+    const entries = archiveEntries(todayISO);
     return `
       <div class="overlay" data-close-overlay>
         <div class="modal" role="dialog" aria-labelledby="archive-title">
           <button class="modal-close" data-close aria-label="Close">×</button>
           <h2 id="archive-title">Archive</h2>
-          <p>Play any of the thirty puzzles. Today’s daily puzzle is marked in gold.</p>
+          <p>Unlocked puzzles are listed newest first. Today’s daily puzzle is marked in gold.</p>
           <div class="archive-list">
-            ${PUZZLES.map((entry) => {
-              const today = entry.id === todayPuzzleId;
+            ${entries.map((entry) => {
               return `
-                <button class="archive-item ${today ? "today" : ""}" data-open-puzzle="${entry.id}">
+                <button class="archive-item ${entry.isToday ? "today" : ""}" data-open-puzzle="${entry.id}">
                   <span>
                     <strong>Puzzle #${entry.id}</strong><br />
-                    <small>${formatEasternShort(firstAirDate(entry.id))}${today ? " · Today" : ""}</small>
+                    <small>${formatEasternShort(entry.airDate)}${entry.isToday ? " · Today" : ""}</small>
                   </span>
-                  ${today ? `<span class="badge">Daily</span>` : ""}
+                  ${entry.isToday ? `<span class="badge">Daily</span>` : ""}
                   ${archiveBadge(entry.id, saved)}
                 </button>
               `;
@@ -430,7 +434,11 @@ function bind(): void {
 
 window.addEventListener("hashchange", () => {
   const id = puzzleIdFromHash();
-  if (id && id !== currentPuzzleId) {
+  if (!id) {
+    location.hash = `#/puzzle/${todayPuzzleId}`;
+    return;
+  }
+  if (id !== currentPuzzleId) {
     currentPuzzleId = id;
     progress = loadOrCreate(id);
     modal = progress.status === "playing" ? null : "results";
@@ -438,7 +446,7 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-if (!location.hash) {
+if (!puzzleIdFromHash()) {
   location.hash = `#/puzzle/${currentPuzzleId}`;
 }
 

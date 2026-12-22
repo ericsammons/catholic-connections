@@ -9,9 +9,9 @@ npm install
 npm run dev
 ```
 
-The daily puzzle rolls over at midnight America/New_York. Puzzle #1 is Tuesday, December 22, 2026. After #30 the cycle wraps.
+The daily puzzle rolls over at midnight America/New_York. Puzzle #1 is Thursday, December 17, 2026. After #30 the cycle wraps.
 
-The Archive lets you play any of the 30 puzzles immediately.
+The Archive lists only puzzles whose Eastern Time date has arrived, newest first. Future puzzles stay hidden until their day.
 
 ## Add more puzzles
 

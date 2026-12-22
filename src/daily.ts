@@ -61,3 +61,35 @@ export function addDaysISO(isoDate: string, days: number): string {
 export function firstAirDate(puzzleId: number): string {
   return addDaysISO(DAILY_START, puzzleId - 1);
 }
+
+export function isPuzzleUnlocked(puzzleId: number, todayISO = easternDateISO()): boolean {
+  if (puzzleId < 1 || puzzleId > PUZZLE_COUNT) return false;
+  return firstAirDate(puzzleId) <= todayISO;
+}
+
+export function latestAirDate(puzzleId: number, todayISO: string): string {
+  const first = firstAirDate(puzzleId);
+  if (first > todayISO) return first;
+  const days = Math.max(0, daysSinceStart(todayISO));
+  const offset = puzzleId - 1;
+  const cycles = Math.floor((days - offset) / PUZZLE_COUNT);
+  return addDaysISO(DAILY_START, offset + Math.max(0, cycles) * PUZZLE_COUNT);
+}
+
+export interface ArchiveEntry {
+  id: number;
+  airDate: string;
+  isToday: boolean;
+}
+
+export function archiveEntries(todayISO: string): ArchiveEntry[] {
+  const todayId = dailyPuzzleId(todayISO);
+  return Array.from({ length: PUZZLE_COUNT }, (_, index) => index + 1)
+    .filter((id) => isPuzzleUnlocked(id, todayISO))
+    .map((id) => ({
+      id,
+      airDate: latestAirDate(id, todayISO),
+      isToday: id === todayId,
+    }))
+    .sort((a, b) => b.airDate.localeCompare(a.airDate) || b.id - a.id);
+}

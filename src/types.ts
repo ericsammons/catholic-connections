@@ -54,5 +54,5 @@ export const TIER_META: Record<
 
 export const MAX_MISTAKES = 4;
 export const PUZZLE_COUNT = 30;
-export const DAILY_START = "2026-12-22";
+export const DAILY_START = "2026-12-17";
 export const STORAGE_PREFIX = "catholic-connections";

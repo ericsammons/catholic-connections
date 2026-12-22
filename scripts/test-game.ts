@@ -1,5 +1,6 @@
 import { getPuzzleById } from "../src/data/puzzles";
-import { dailyPuzzleId, daysSinceStart } from "../src/daily";
+import { archiveEntries, dailyPuzzleId, daysSinceStart, firstAirDate } from "../src/daily";
+import { DAILY_START } from "../src/types";
 import {
   createProgress,
   isDuplicateGuess,
@@ -17,11 +18,36 @@ function assert(condition: unknown, message: string): void {
 const puzzle = getPuzzleById(1);
 assert(puzzle, "Puzzle 1 should exist");
 
-assert(daysSinceStart("2026-12-22") === 0, "Launch day should be day 0");
-assert(dailyPuzzleId("2026-12-22") === 1, "Dec 22, 2026 should be puzzle 1");
-assert(dailyPuzzleId("2026-12-23") === 2, "Dec 23, 2026 should be puzzle 2");
-assert(dailyPuzzleId("2027-01-20") === 30, "Day 30 should be puzzle 30");
-assert(dailyPuzzleId("2027-01-21") === 1, "The daily cycle should wrap to puzzle 1");
+assert(DAILY_START === "2026-12-17", "Launch day should be December 17, 2026");
+assert(daysSinceStart("2026-12-17") === 0, "Launch day should be day 0");
+assert(dailyPuzzleId("2026-12-17") === 1, "Dec 17, 2026 should be puzzle 1");
+assert(dailyPuzzleId("2026-12-18") === 2, "Dec 18, 2026 should be puzzle 2");
+assert(dailyPuzzleId("2026-12-22") === 6, "Dec 22, 2026 should be puzzle 6");
+assert(dailyPuzzleId("2026-12-23") === 7, "Dec 23, 2026 should be puzzle 7");
+assert(dailyPuzzleId("2027-01-15") === 30, "Jan 15, 2027 should be puzzle 30");
+assert(dailyPuzzleId("2027-01-16") === 1, "The daily cycle should wrap to puzzle 1");
+assert(firstAirDate(1) === "2026-12-17", "Puzzle #1 should air on Dec 17, 2026");
+assert(firstAirDate(6) === "2026-12-22", "Puzzle #6 should air on Dec 22, 2026");
+assert(firstAirDate(30) === "2027-01-15", "Puzzle #30 should air on Jan 15, 2027");
+
+const archiveToday = archiveEntries("2026-12-22");
+assert(
+  archiveToday.map((entry) => entry.id).join(",") === "6,5,4,3,2,1",
+  "On Dec 22, 2026 the archive should list puzzles #6 through #1, newest first",
+);
+assert(archiveToday[0]?.isToday === true, "Puzzle #6 should be marked as Today");
+assert(
+  archiveToday.every((entry) => entry.airDate <= "2026-12-22"),
+  "The archive filter must exclude any puzzle dated after today",
+);
+assert(
+  archiveToday.every((entry) => entry.id <= 6),
+  "Future puzzles #7–#30 must stay hidden on Dec 22, 2026",
+);
+assert(
+  !archiveEntries("2026-12-22").some((entry) => entry.id > 6),
+  "Archive entries must strictly exclude future puzzles",
+);
 
 let progress = createProgress(puzzle!, () => 0.1);
 assert(progress.order.length === 16, "A new game should show 16 tiles");
